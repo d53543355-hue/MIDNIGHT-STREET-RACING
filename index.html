@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#050912"><title>MIDNIGHT: STREET RACING 0.1 FIX</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050912;color:#eaf7ff;font-family:system-ui,-apple-system,Arial}#game{position:fixed;inset:0}canvas{display:block}.panel{background:#061222d9;border:1px solid #398dbb88;border-radius:12px;padding:10px;backdrop-filter:blur(8px)}#top{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}.small{font-size:10px;color:#9fb8cb;letter-spacing:.08em}.big{font-weight:900;font-size:19px}#status{position:fixed;left:10px;bottom:10px;font-size:11px;max-width:65%}#controls{position:fixed;bottom:14px;left:0;right:0;display:flex;justify-content:space-between;padding:0 14px;pointer-events:none}.cluster{display:flex;gap:8px;align-items:end;pointer-events:auto}.ctrl{width:58px;height:58px;border-radius:50%;border:1px solid #54cfff;background:#071a2dcc;color:white;font-weight:800;touch-action:none}.wide{width:68px;height:68px}#help{position:fixed;inset:0;z-index:4;display:grid;place-items:center;background:#000b;padding:18px}.card{max-width:430px;line-height:1.4}.card button{width:100%;padding:14px;border:0;border-radius:9px;background:#27b8ed;color:#00101b;font-weight:900;font-size:15px}#error{color:#ffb2a8;font-size:12px;margin-top:8px}
+</style></head><body>
+<div id="game"></div>
+<div id="top"><div class="panel"><div class="small">MIDNIGHT / STREET RACING</div><div class="big">PROTOTYPE 0.1</div><div class="small">ELANTRA • TEST DRIVE</div></div><div class="panel" style="text-align:right"><div class="small">SPEED</div><div class="big"><span id="speed">0</span> <small>KM/H</small></div><div class="small">DURABILITY <b id="dur">100%</b></div></div></div>
+<div id="status" class="panel"><b id="pad">DUALSENSE: ОЖИДАНИЕ</b><br><span id="msg">Нажми «Начать тест-драйв».</span><div id="error"></div></div>
+<div id="controls"><div class="cluster"><button class="ctrl" data-c="left">◀</button><button class="ctrl" data-c="right">▶</button></div><div class="cluster"><button class="ctrl" data-c="brake">BRAKE</button><button class="ctrl" data-c="nitro">N₂O</button><button class="ctrl wide" data-c="gas">GAS</button></div></div>
+<div id="help"><div class="card panel"><h2>MIDNIGHT: STREET RACING</h2><p>Исправленная сборка прототипа. Нажатие кнопки запуска обрабатывается отдельно от загрузки 3D-движка.</p><p><b>DualSense:</b> левый стик — поворот, R2 — газ, L2 — тормоз, ✕ — нитро. Экранные кнопки — запасное управление.</p><button id="start">НАЧАТЬ ТЕСТ-ДРАЙВ</button><div id="error"></div><p class="small">Для 3D-сцены нужен интернет и открытие страницы через HTTPS-хостинг.</p></div></div>
+<script>
+const startBtn=document.getElementById('start'), overlay=document.getElementById('help'), statusMsg=document.getElementById('msg'), errorBox=document.querySelectorAll('#error');
+let gameStarted=false;
+startBtn.addEventListener('click',()=>{gameStarted=true;overlay.style.display='none';statusMsg.textContent='Запуск принят. Загружаем 3D-сцену…';window.dispatchEvent(new Event('midnight-start'));});
+window.addEventListener('error',e=>{if(e.message)statusMsg.textContent='Ошибка: '+e.message;});
+window.addEventListener('unhandledrejection',()=>{statusMsg.textContent='Не удалось загрузить 3D. Проверь интернет и HTTPS-хостинг.';});
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const root=document.getElementById('game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x050914);scene.fog=new THREE.Fog(0x050914,35,180);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,400);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9fcfff,0x17202c,2));const light=new THREE.DirectionalLight(0x9bbcff,1);light.position.set(-15,30,10);scene.add(light);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshStandardMaterial({color:0x111923}));ground.rotation.x=-Math.PI/2;ground.position.y=-.1;scene.add(ground);
+function cube(w,h,d,color,x,y,z,parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.8}));m.position.set(x,y,z);parent.add(m);return m;}
+cube(15,.12,300,0x252d38,0,0,-80);for(const x of [-7.4,7.4])cube(.18,.1,300,0x28b9ef,x,.08,-80);
+for(let z=10;z>-150;z-=12)cube(.13,.02,4,0xe7f4ff,0,.08,z);
+for(let i=0;i<48;i++){let side=i%2?1:-1,h=8+Math.random()*22,x=side*(13+Math.random()*8),z=-i*5-8;let b=cube(5+Math.random()*4,h,6,i%3?0x17263a:0x252538,x,h/2,z);for(let j=0;j<3;j++)cube(.08,.4,.65,0x246a8c,x-side*2.55,1.4+j*2,z-2.9);}
+const car=new THREE.Group();scene.add(car);cube(1.9,.55,4,0x14202b,0,.78,0,car);cube(1.4,.6,1.8,0x102d40,0,1.32,.25,car);for(let x of [-1,1])for(let z of [-1.25,1.25]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.22,16),new THREE.MeshStandardMaterial({color:0x080a0d}));w.rotation.z=Math.PI/2;w.position.set(x,.4,z);car.add(w);}
+let speed=0,steer=0,dur=100,nitro=100,started=false;const touch={};document.querySelectorAll('[data-c]').forEach(b=>{let c=b.dataset.c;b.addEventListener('pointerdown',e=>{e.preventDefault();touch[c]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>touch[c]=false));});
+window.addEventListener('midnight-start',()=>{started=true;statusMsg.textContent='Тест-драйв запущен. Нажми газ или используй DualSense.';});
+function pad(){return [...(navigator.getGamepads?.()||[])].find(p=>p?.connected)}
+let prev=performance.now();function frame(t){requestAnimationFrame(frame);let dt=Math.min((t-prev)/1000,.04);prev=t;let p=pad();document.getElementById('pad').textContent=p?'DUALSENSE: ПОДКЛЮЧЁН':'DUALSENSE: НЕ ОБНАРУЖЕН';
+if(started){let ax=p?.axes?.[0]||0;steer=THREE.MathUtils.clamp(ax+(touch.left?-1:0)+(touch.right?1:0),-1,1);let gas=touch.gas||(p?.buttons?.[7]?.value||0)>.15,br=touch.brake||(p?.buttons?.[6]?.value||0)>.15,n=touch.nitro||!!p?.buttons?.[0]?.pressed;if(gas)speed=Math.min(55,speed+22*dt);else speed=Math.max(0,speed-6*dt);if(br)speed=Math.max(0,speed-32*dt);if(n&&nitro>0){speed=Math.min(70,speed+35*dt);nitro-=25*dt;}car.rotation.y-=steer*dt*(.8+speed*.015);car.position.x=THREE.MathUtils.clamp(car.position.x+Math.sin(car.rotation.y)*speed*dt*.22,-6,6);car.position.z-=speed*dt*.35;if(car.position.z< -25){car.position.z=0;scene.children.forEach(o=>{if(o.position.z<0)o.position.z+=160;});}}
+camera.position.lerp(new THREE.Vector3(car.position.x*.5,4,car.position.z+9),.08);camera.lookAt(car.position.x,1,car.position.z-4);document.getElementById('speed').textContent=Math.round(speed*3.6);document.getElementById('dur').textContent=Math.round(dur)+'%';renderer.render(scene,camera);}
+requestAnimationFrame(frame);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+addEventListener('gamepadconnected',()=>statusMsg.textContent='DualSense обнаружен. Можно ехать.');addEventListener('gamepaddisconnected',()=>statusMsg.textContent='Геймпад отключён.');
+</script></body></html>
